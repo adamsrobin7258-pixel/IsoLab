@@ -1,5 +1,5 @@
 {
-  "appId": "app.isolab.private",
+  "appId": "app.isolab.mobile",
   "appName": "IsoLab",
   "webDir": "dist",
   "android": { "allowMixedContent": false }

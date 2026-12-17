@@ -25,7 +25,7 @@ Stand 17.12.2026 · lokal vorbereitet auf Branch `phase-d` · **nichts gepusht, 
 | SDK-Plattform / Build-Tools | `platforms;android-35` / `build-tools;34.0.0` (Standard von AGP 8.7.2; Annahme, nicht verifiziert) | Workflow |
 | Node | 22 (lokal getestet mit 22.23.5) | Workflow |
 | Python (UI-Tests) | 3.13, Playwright ≥ 1.40 (`tests/ui/requirements.txt`) + Chromium | Workflow |
-| App | `app.isolab.private`, versionCode 1, versionName 1.0 (unverändert) | `android/app/build.gradle` |
+| App | `app.isolab.mobile` (zuvor `app.isolab.private` – wegen des Java-Schlüsselworts `private` vom Android-Build abgelehnt), versionCode 1, versionName 1.0 (unverändert) | `android/app/build.gradle` |
 
 Verwendete fremde Actions (ausschließlich offizielle `actions/*`, auf Commit-SHA festgelegt; SHAs am 17.12.2026 per `git ls-remote` aus den Tags aufgelöst):
 `checkout` v4 `11d5960a…7262`, `setup-node` v4 `49933ea5…0820`, `setup-java` v4 `cf277c60…6f3`, `setup-python` v5 `a26af69b…5065`, `upload-artifact` v4 `ea165f8d…6fa7`. Hinweis: Das sind die zum Abfragezeitpunkt aktuellen Stände der Major-Tags; ich habe sie nicht inhaltlich geprüft.

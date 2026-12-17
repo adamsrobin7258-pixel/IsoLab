@@ -1,4 +1,4 @@
-package app.isolab.private;
+package app.isolab.mobile;
 
 import com.getcapacitor.BridgeActivity;
 
