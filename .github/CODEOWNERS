@@ -1,0 +1,4 @@
+# Aenderungen an Workflows und am Android-Projekt muessen vom Eigentuemer geprueft werden
+# (wirkt nur zusammen mit einer Branch-Schutzregel "Require review from Code Owners" auf GitHub).
+/.github/ @adamsrobin7258-pixel
+/android/ @adamsrobin7258-pixel
