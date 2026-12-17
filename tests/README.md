@@ -44,3 +44,15 @@ Die Tests laufen mit Node ohne Browser; esbuild bündelt sie wie die App. Dauer 
   `tests/integration/h5.mjs` (Stutzen auf jedem Wirtsteil → PDF, erwartet „ok 312“), `h7.mjs` (Zufallsketten → PDF, „ok 150“), `h21.mjs` (Kantungen, Zeichnung + PDF, „pdf ok []“); ausgeführt durch `tests/integration.test.mjs`.
   Die Skripte t158/t201/t206/t302 prüfen die Ausgabe nur auf Seitenfehler und einzelne Pflichtzeilen (`tests/ui/run.py`), nicht jeden Bildinhalt; Screenshots landen in `tests/.build/ui-out/` und sind nicht automatisch bewertet.
 - `consistency.test.mjs`: Zeichnung ↔ Teileliste (App) ↔ PDF-Stückliste ↔ Einzelblätter, auch unvollständige Pläne. Erwartungswerte aus denselben Funktionen wie in der App (`layoutIso`, `isoRows`, `partName`, `partDims`, `checkIso`); das PDF wird über einen Mitschrieb aller `text()`-Aufrufe gelesen. Kontrolliert durch absichtlich eingebaute Fehler (Mutationen).
+
+## Phase D2 (Speicherung, Sicherung, Migration, Eingaben, Löschen)
+| Datei | Prüft | Befehl |
+|---|---|---|
+| `storage.test.mjs` (29 Tests) | Speicher-Simulator (voll, nicht verfügbar, still verschluckt, Abbruch zwischen Schritten): Fehlerarten und Meldungen, alter Stand bleibt; Sicherungsdatei (Rundreise, Prüfsumme gegen `node:crypto`, abgeschnitten/verändert/Kopf-Zählung/Pflichtfelder/Zukunftsschema, echte Fixtures); Wiederherstellung (Ersetzen, Fehlschlag in jedem Schritt, genau ein Kopienplatz, beschädigte Kopie ungültig); Migration (aktuell, Schema 0, wiederholt, rein, fehlende optionale Felder, ungültige Pflichtfelder, kaputtes JSON, Zukunftsschema, abgebrochene Migration, Altbestand) | `npm test -- storage` |
+| `numinput.test.mjs` (7 Tests) | Zahlenparser (Dezimalzahlen, negativ, leer, unvollständig, ungültig, Trennzeichen, zu groß), Ergebnisvergleich, Meldungstexte | `npm test -- numinput` |
+| `ui/d2_speicher.py` (31 Prüfungen) | Browser: Migration beim Start, Speicher voll im Editor (Banner, spätere Eingaben werden mitgespeichert), Sicherungsdatei, beschädigte/abgeschnittene Datei, Wiederherstellung (Abbrechen/Hinzufügen/Ersetzen/bei vollem Speicher), Sicherheitskopie, Neustart | `npm run test:ui` |
+| `ui/d2_eingabe.py` (39 Prüfungen) | Browser: Eingabemeldungen (Länge, Hosenast-Winkel; Enter/Tab/Fokus), Löschdialog (Teil mit Folgeteilen, einzelnes Teil, Abbrechen/Esc/Klick daneben, Bestätigen, Rückgängig, Behälter-Anschluss, Dialog „Endfläche aufteilen“) | `npm run test:ui` |
+
+- `t302.py` klickt seit D2.2 beim zweiten Import die neue Rückfrage „Ersetzen“ (einzige inhaltliche Anpassung eines Originalskripts).
+- Gegenprobe durch absichtlich eingebaute Fehler (danach zurückgenommen): Rückprüfung entfernt, Fehler verschluckt, Prüfsumme nicht verglichen, Sicherheitskopie vor Wiederherstellung/Migration entfallen, Zukunftsschema nicht gesperrt, Migration verändert Eingabe, beschädigte Kopie gilt als gültig (alle in `storage.test.mjs` erkannt); Meldung bei Begrenzung entfernt und Löschen ohne Rückfrage (beide von `d2_eingabe.py` erkannt).
+- Die zwei `todo`-Befunde aus D1 bleiben unverändert in `consistency.test.mjs`.
