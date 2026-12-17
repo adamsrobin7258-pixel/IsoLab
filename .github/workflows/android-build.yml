@@ -1,14 +1,14 @@
 # IsoLab – Tests, Web-Build und Android-Debug-APK
 # Nur Debug-Build (keine Release-Signierung, keine Schluessel, keine Secrets).
-# Start: manuell (Actions -> "Android Debug Build" -> Run workflow), bei Push auf phase-d und bei Pull Requests gegen phase-d.
+# Start: manuell (Actions -> "Android Debug Build" -> Run workflow), bei Push auf phase-d bzw. claude/** und bei Pull Requests gegen diese Branches.
 name: Android Debug Build
 
 on:
   workflow_dispatch:
   push:
-    branches: [phase-d]
+    branches: [phase-d, 'claude/**']
   pull_request:
-    branches: [phase-d]
+    branches: [phase-d, 'claude/**']
 
 # Minimale Rechte: nur Lesen. Hochladen von Artefakten braucht keine zusaetzliche Berechtigung.
 permissions:
