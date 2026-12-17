@@ -29,3 +29,18 @@ Die Tests laufen mit Node ohne Browser; esbuild bündelt sie wie die App. Dauer 
 - `collision-regular.test.mjs`: keine falschen Kollisionsmeldungen an regulären Verbindungen (alle Teil-an-Teil-Paare an jedem Ausgang, mehrere Drehrichtungen, gedrehte Hauptleitungen; Zufallsketten gegen die Stichprobe).
 - `check.test.mjs`: Fehler/Warnung, Code und Hinweis je Meldung, fehlende/ungültige Maße (jede Zahl jedes Teils wird gelöscht/ungültig gemacht – jede dadurch nicht gezeichnete Geometrie MUSS als Fehler mit „fehlt im Plan“ gemeldet werden), Korrekturvorschläge (rein lesend, Vorher/Nachher, nur genanntes Feld).
 - `pdf-incomplete.test.mjs`: unvollständiger Plan wird in `PDF_INCOMPLETE` genannt und im PDF mit rotem Balken gekennzeichnet.
+
+## Struktur und Befehle (Stand D1)
+| Bereich | Ort | Befehl | Voraussetzung |
+|---|---|---|---|
+| Einheits-/Regressions-/Fuzz-/Prüf-/PDF-Tests, Konsistenz, h-Skripte | `tests/*.test.mjs`, `tests/integration/` | `npm test` (≈ 90 s) | nur Node (`npm ci`) |
+| Teilmenge | | `npm test -- consistency` (Dateinamen-Teil) | |
+| UI (Browser, Playwright für Python) | `tests/ui/` | `npm run test:ui` (baut zuerst `dist/`, ≈ 50 s) | Python 3, `pip install -r tests/ui/requirements.txt`, `playwright install chromium` |
+| Referenzwerte neu erzeugen | `tests/baseline/` | `npm run test:baseline` | nur nach fachlicher Prüfung |
+
+- `tests/reference-v142/` ist unveränderlich (Stand vor Phase B); `tests/baseline/` ist der aktuelle Goldstand. Beide sind byte-identisch (Stand D1).
+- **Übernommene Originalskripte** (nur Pfade angepasst, Herkunft: vorherige Arbeitssitzungen):
+  `tests/ui/t158.py` (Schrägstutzen aufziehen, Neigung, PDF mit Einzelblättern, 3D), `t201.py` (Projekt mit Fehlern: Prüfliste, Dialog, „Trotzdem erstellen“), `t206.py` (Enddeckel mit Ausschnitt, Anschluss, 3D), `t302.py` (Phase C: Vorschlag/Vorschau/Übernehmen, Dialog bei Warnungen, unvollständiges PDF). Daten: `tests/ui/data/` (`bad.json`, `imp.json`, `imp2.json`).
+  `tests/integration/h5.mjs` (Stutzen auf jedem Wirtsteil → PDF, erwartet „ok 312“), `h7.mjs` (Zufallsketten → PDF, „ok 150“), `h21.mjs` (Kantungen, Zeichnung + PDF, „pdf ok []“); ausgeführt durch `tests/integration.test.mjs`.
+  Die Skripte t158/t201/t206/t302 prüfen die Ausgabe nur auf Seitenfehler und einzelne Pflichtzeilen (`tests/ui/run.py`), nicht jeden Bildinhalt; Screenshots landen in `tests/.build/ui-out/` und sind nicht automatisch bewertet.
+- `consistency.test.mjs`: Zeichnung ↔ Teileliste (App) ↔ PDF-Stückliste ↔ Einzelblätter, auch unvollständige Pläne. Erwartungswerte aus denselben Funktionen wie in der App (`layoutIso`, `isoRows`, `partName`, `partDims`, `checkIso`); das PDF wird über einen Mitschrieb aller `text()`-Aufrufe gelesen. Kontrolliert durch absichtlich eingebaute Fehler (Mutationen).
