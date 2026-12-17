@@ -307,7 +307,7 @@ function StutzenFields({ iso, pt, up, lay }) {
     {tank && nz && <NozFields tank={tank} nz={nz} title="Lage am Behälter" uT={tu} sT={ts} />}
   </>;
 }
-function PartEditor({ iso, entry, lay, onEnd }) {
+function PartEditor({ iso, entry, lay, onEnd, onDel, onDelNoz }) {
   const S = useIso.getState;
   const pt = entry.part, rund = entry.round;
   const up = (patch) => S().patchPart(pt.id, patch);
@@ -338,7 +338,7 @@ function PartEditor({ iso, entry, lay, onEnd }) {
   return (
     <div className="isoed">
       <div className="isohead"><b>{pt.type === 'kantung' ? `Kantung (an Pos ${entry.no})` : `Pos ${entry.no} · ${partName(pt, rund)}`}</b>
-        <button className="danger" onClick={() => S().delPart(pt.id)} title="Teil und alles was daran hängt löschen">Löschen</button></div>
+        <button className="danger" onClick={() => onDel(pt.id)} title="Teil und alles was daran hängt löschen">Löschen</button></div>
       {entry.collide && entry.collide.length > 0 && <div className="isowarn">⚠ Kollision mit Pos {[...new Set(entry.collide)].join(', ')}</div>}
       {pt.from === 'start' && <>
         {rund
@@ -501,7 +501,7 @@ function PartEditor({ iso, entry, lay, onEnd }) {
             <button className="endbtn" onClick={() => up({ seams: [...(pt.seams || []), (((pt.seams || []).slice(-1)[0] ?? -90) + 90) % 360] })}>+ Nahtlage</button>
           </Sect>
           <Sect title="Rohranschlüsse (Stutzen)" defaultOpen>
-            {(pt.noz || []).map((nz, i) => <NozFields key={nz.id} tank={pt} nz={nz} title={`Anschluss ${i + 1}${nz.inc ? ' (Zulauf)' : ''}`} uT={entry.pin.u} sT={vcross(entry.pin.d, entry.pin.u)} onDel={nz.inc ? null : () => S().setNoz(pt.id, pt.noz.filter((x) => x.id !== nz.id), pt.id + ':n' + nz.id)} />)}
+            {(pt.noz || []).map((nz, i) => <NozFields key={nz.id} tank={pt} nz={nz} title={`Anschluss ${i + 1}${nz.inc ? ' (Zulauf)' : ''}`} uT={entry.pin.u} sT={vcross(entry.pin.d, entry.pin.u)} onDel={nz.inc ? null : () => onDelNoz(pt, nz, i)} />)}
             <button className="endbtn" onClick={() => S().addNoz(pt.id)}>+ Anschluss (Stutzen)</button>
           </Sect>
           <Field label="Bemerkung"><input className="txt" type="text" value={pt.bem || ''} onChange={(e) => up({ bem: e.target.value })} /></Field>
@@ -670,6 +670,21 @@ export default function IsoMode({ onExit, crumb, askKanal, onKanalDone }) {
   const [kdlg, setKdlg] = useState(!!askKanal);
   const [bdlg, setBdlg] = useState(false);
   const [endKey, setEndKey] = useState(null);
+  // D2.5: Löschen nur nach Rückfrage; die Folgeteile werden mit derselben Logik ermittelt wie beim Löschen selbst (removePart / removePortChildren)
+  const [partAsk, setPartAsk] = useState(null);
+  const descr = (p) => { const en = lay.entries.find((x) => x.part.id === p.id); return en ? (p.type === 'kantung' ? `Kantung (an Pos ${en.no})` : `Pos ${en.no} · ${partName(p, rund)}`) : partName(p, rund); };
+  const askDel = (id) => {
+    const e = lay.entries.find((x) => x.part.id === id);
+    if (!e) return;
+    const keep = new Set(removePart(iso, id).map((p) => p.id));
+    const gone = iso.parts.filter((p) => !keep.has(p.id) && p.id !== id);
+    setPartAsk({ label: e.part.type === 'kantung' ? `die Kantung an Position ${e.no}` : `Position ${e.no} (${partName(e.part, rund)})`, items: gone.map(descr), run: () => S().delPart(id) });
+  };
+  const askDelNoz = (tank, nz, i) => {
+    const key = tank.id + ':n' + nz.id, keep = new Set(removePortChildren(iso, key).map((p) => p.id));
+    const gone = iso.parts.filter((p) => !keep.has(p.id)), te = lay.entries.find((x) => x.part.id === tank.id);
+    setPartAsk({ label: `Anschluss ${i + 1} am Behälter${te ? ` Position ${te.no}` : ''}`, items: gone.map(descr), nozzle: true, run: () => S().setNoz(tank.id, tank.noz.filter((x) => x.id !== nz.id), key) });
+  };
   const [bg, setBg] = useState(() => { try { return localStorage.getItem('isolab.bg') || 'hell'; } catch { return 'hell'; } });
   const cycleBg = () => { const n = { hell: 'grau', grau: 'dunkel', dunkel: 'hell' }[bg]; setBg(n); try { localStorage.setItem('isolab.bg', n); } catch { /* egal */ } };
   const [delAsk, setDelAsk] = useState(null);
@@ -814,7 +829,7 @@ export default function IsoMode({ onExit, crumb, askKanal, onKanalDone }) {
             <div className="row"><span className="lbl">Blech</span><select value={iso.sheet} onChange={(e) => S().patchIso({ sheet: e.target.value })}>{[...new Set([...BLECH, iso.sheet])].map((b) => <option key={b} value={b}>{b}</option>)}</select></div>
             <div className="row"><span className="lbl">Notiz</span><input className="txt" value={iso.note} onChange={(e) => S().patchIso({ note: e.target.value })} placeholder="z.B. Raum, Strang, Stockwerk" /></div>
           </Sect></div>
-          {entry && <div className="isobox"><PartEditor key={entry.part.id} iso={iso} entry={entry} lay={lay} onEnd={setEndKey} /></div>}
+          {entry && <div className="isobox"><PartEditor key={entry.part.id} iso={iso} entry={entry} lay={lay} onEnd={setEndKey} onDel={askDel} onDelNoz={askDelNoz} /></div>}
           <div className="isobox"><Sect title={`Teileliste Isometrie ${iso.name}`} defaultOpen={false}>
             <table className="isotab"><thead><tr><th>Pos</th><th>Teil</th><th>Maße</th>{rows.some((r) => r[3] !== '–') && <th>Naht</th>}</tr></thead>
               <tbody>{lay.entries.filter((e) => !e.dup).map((e, i) => (
@@ -831,13 +846,24 @@ export default function IsoMode({ onExit, crumb, askKanal, onKanalDone }) {
           {Object.entries(typesOf(port?.size?.D != null)).filter(([k]) => k !== 'tee').map(([k, l]) => <button key={k} className="pbtn" disabled={!port && k !== 'stutzen' && k !== 'rev'} style={{ touchAction: 'none' }} onPointerDown={(e) => startDrag(e, k)}><TypeIcon k={k} /><span>{l}</span></button>)}
         </div>
       </div>
+      {partAsk && (
+        <Confirm title={partAsk.nozzle ? 'Anschluss löschen?' : 'Bauteil löschen?'} yes="Endgültig löschen" danger onYes={() => { const a = partAsk; setPartAsk(null); a.run(); }} onNo={() => setPartAsk(null)}>
+          <p>Möchtest du <b>{partAsk.label}</b> wirklich löschen?</p>
+          {partAsk.items.length > 0
+            ? <><p>{partAsk.nozzle ? <>Dabei {partAsk.items.length === 1 ? 'wird' : 'werden'} <b>{partAsk.items.length} angeschlossene{partAsk.items.length === 1 ? 's Bauteil' : ' Bauteile'}</b> entfernt:</> : <>Dabei {partAsk.items.length === 1 ? 'wird' : 'werden'} zusätzlich <b>{partAsk.items.length} abhängige{partAsk.items.length === 1 ? 's Bauteil' : ' Bauteile'}</b> entfernt:</>}</p>
+              <ul className="delitems">{partAsk.items.slice(0, 12).map((t, k) => <li key={k}>{t}</li>)}{partAsk.items.length > 12 && <li>… und {partAsk.items.length - 12} weitere</li>}</ul>
+              <p>Diese Aktion kann Auswirkungen auf den weiteren Leitungsverlauf haben.</p></>
+            : <p>Es werden keine weiteren Bauteile entfernt.</p>}
+          <p className="muted">Mit „Rückgängig“ lässt sich das zurücknehmen.</p>
+        </Confirm>
+      )}
       {impAsk && (
         <Confirm title="Isometrien ersetzen?" yes="Ersetzen" danger onYes={doImport} onNo={() => setImpAsk(null)}>
           <p>Datei <b>{impAsk.name}</b> enthält {impAsk.res.isos.length} Isometrie{impAsk.res.isos.length === 1 ? '' : 'n'} mit {impAsk.res.info.counts.parts} Teilen{impAsk.res.info.legacy ? ' (ältere Datei ohne Prüfsumme)' : ' (Prüfsumme in Ordnung)'}.</p>
           <p>Die jetzigen {isos.length} Isometrie{isos.length === 1 ? '' : 'n'} dieser Bestellung ({isos.reduce((n, q) => n + q.parts.length, 0)} Teile) werden ersetzt. Mit „Rückgängig“ lässt sich das zurücknehmen.</p>
         </Confirm>
       )}
-      {endKey && <EndDialog iso={iso} lay={lay} portKey={endKey} onClose={() => setEndKey(null)} actions={{ setChild: (id, cur, patch) => S().setChild(id, cur, patch), add: (k2, t, r) => S().addChild(k2, t, r), del: (id) => S().delPart(id), close: (k2) => S().closeFace(k2) }} />}
+      {endKey && <EndDialog iso={iso} lay={lay} portKey={endKey} onClose={() => setEndKey(null)} actions={{ setChild: (id, cur, patch) => S().setChild(id, cur, patch), add: (k2, t, r) => S().addChild(k2, t, r), del: (id) => askDel(id), close: (k2) => S().closeFace(k2) }} />}
       {bdlg && <BestellDialog bd={site.bd} pname={site.pname} onChange={(b) => S().setBd(b)} onClose={() => setBdlg(false)} />}
       {kdlg && <KanalDialog kanal={kanal} size={lay.entries.find((e) => !e.round)?.pin.size || iso.size} onChange={(k) => S().setKanal(k)} onClose={() => { setKdlg(false); onKanalDone && onKanalDone(); }} />}
       {chk && <CheckDialog groups={chk.groups} onCancel={() => setChk(null)} onGo={() => { const a = chk.all; setChk(null); pdfGo(a); }} />}

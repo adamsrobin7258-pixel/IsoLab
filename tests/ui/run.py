@@ -19,6 +19,7 @@ CASES = {
     't201.py': dict(must=['dialog 1', 'closed 0', 'pdf trotzdem ok'], forbid=[]),   # Projekt mit Fehlern: Pruefliste, Dialog, "Trotzdem erstellen"
     't206.py': dict(must=[], forbid=[]),   # Enddeckel mit Ausschnitt, Teil am Ausschnitt anschliessen, 3D
     'd2_speicher.py': dict(must=['Prüfungen bestanden'], forbid=['FAIL ']),   # Phase D2.1-D2.3: Migration, Speicher voll, Sicherungsdatei, Wiederherstellung
+    'd2_eingabe.py': dict(must=['Prüfungen bestanden'], forbid=['FAIL ']),   # Phase D2.4/D2.5: Eingabehinweise, Loeschen mit Rueckfrage
     't302.py': dict(must=['_UNVOLLSTAENDIG'], forbid=['False', 'KEIN TOAST']),   # Phase C: Vorschlag/Vorschau/Uebernehmen, Dialog bei Warnungen, unvollstaendiges PDF
 }
 
