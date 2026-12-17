@@ -20,6 +20,7 @@ CASES = {
     't206.py': dict(must=[], forbid=[]),   # Enddeckel mit Ausschnitt, Teil am Ausschnitt anschliessen, 3D
     'd2_speicher.py': dict(must=['Prüfungen bestanden'], forbid=['FAIL ']),   # Phase D2.1-D2.3: Migration, Speicher voll, Sicherungsdatei, Wiederherstellung
     'd2_eingabe.py': dict(must=['Prüfungen bestanden'], forbid=['FAIL ']),   # Phase D2.4/D2.5: Eingabehinweise, Loeschen mit Rueckfrage
+    'd2_6_leisten.py': dict(must=['Prüfungen bestanden'], forbid=['FAIL ']),   # Phase D2.6: Werkzeugleiste (Touch), Zeichenflaeche bei verschiedenen Anzeigen, Dialog-Rueckkehr
     't302.py': dict(must=['_UNVOLLSTAENDIG'], forbid=['False', 'KEIN TOAST']),   # Phase C: Vorschlag/Vorschau/Uebernehmen, Dialog bei Warnungen, unvollstaendiges PDF
 }
 

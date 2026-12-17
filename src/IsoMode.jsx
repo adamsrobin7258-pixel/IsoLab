@@ -723,6 +723,7 @@ export default function IsoMode({ onExit, crumb, askKanal, onKanalDone }) {
     };
     const up = (ev) => {
       window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+      if (ev.type === 'pointercancel') { S().setMount(null); return; } // Leiste wurde gescrollt: nichts anfuegen
       if (!moved) { // Tippen: auf das gewählte Bauteil in der Mitte setzen
         S().setMount(null);
         const he = lay.entries.find((x) => x.part.id === S().sel && MOUNT_HOSTS.includes(x.part.type)) || [...lay.entries].reverse().find((x) => MOUNT_HOSTS.includes(x.part.type));
@@ -749,6 +750,7 @@ export default function IsoMode({ onExit, crumb, askKanal, onKanalDone }) {
     const up = (ev) => {
       window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
       setGhost(null);
+      if (ev.type === 'pointercancel') return; // Leiste wurde gescrollt: nichts anfuegen
       if (!moved) { S().addPart(type); return; }
       const cv = S().view3d ? document.querySelector('.iso3d') : document.querySelector('.isocv svg');
       if (!cv) return;
@@ -843,7 +845,7 @@ export default function IsoMode({ onExit, crumb, askKanal, onKanalDone }) {
       <div className="palette">
         <span className="chip pchip">{port ? port.label : '–'}</span>
         <div className="isotypes">
-          {Object.entries(typesOf(port?.size?.D != null)).filter(([k]) => k !== 'tee').map(([k, l]) => <button key={k} className="pbtn" disabled={!port && k !== 'stutzen' && k !== 'rev'} style={{ touchAction: 'none' }} onPointerDown={(e) => startDrag(e, k)}><TypeIcon k={k} /><span>{l}</span></button>)}
+          {Object.entries(typesOf(port?.size?.D != null)).filter(([k]) => k !== 'tee').map(([k, l]) => <button key={k} className="pbtn" disabled={!port && k !== 'stutzen' && k !== 'rev'} onPointerDown={(e) => startDrag(e, k)}><TypeIcon k={k} /><span>{l}</span></button>)}
         </div>
       </div>
       {partAsk && (
