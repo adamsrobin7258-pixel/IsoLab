@@ -1,0 +1,27 @@
+import subprocess,time
+import os; HERE=os.path.dirname(os.path.abspath(__file__)); OUT=os.path.join(HERE,'..','.build','ui-out'); DATA=os.path.join(HERE,'data'); os.makedirs(OUT,exist_ok=True)  # Pfade fuer das Projekt (einzige Aenderung am Original)
+from playwright.sync_api import sync_playwright
+srv=subprocess.Popen(['python3','-m','http.server','4173'],cwd=os.path.join(HERE,'..','..','dist'),stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
+try:
+  with sync_playwright() as p:
+    b=p.chromium.launch();pg=b.new_page(viewport={'width':1300,'height':850},accept_downloads=True)
+    errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
+    pg.goto('http://localhost:4173');pg.wait_for_timeout(1700)
+    pg.locator('.fab').click();pg.wait_for_timeout(300)
+    pg.get_by_text('Bestellung 1').first.click();pg.wait_for_timeout(400)
+    pg.get_by_text('Fertig').click()
+    pg.locator('input[type=file]').last.set_input_files(DATA+'/bad.json');pg.wait_for_timeout(1500)
+    pg.get_by_role('button',name='B',exact=True).first.click();pg.wait_for_timeout(1200)
+    pg.screenshot(path=OUT+'/c1.png')
+    print('panel',pg.locator('.ischeck').count(), pg.locator('.ischeck li').all_inner_texts()[:4])
+    pg.get_by_role('button',name='PDF B',exact=True).click();pg.wait_for_timeout(1500)
+    print('dialog',pg.locator('.chkdlg').count())
+    pg.screenshot(path=OUT+'/c2.png')
+    pg.get_by_text('Zurück zur Korrektur').click();pg.wait_for_timeout(300)
+    print('closed',pg.locator('.chkdlg').count())
+    pg.get_by_role('button',name='PDF B',exact=True).click();pg.wait_for_timeout(800)
+    with pg.expect_download() as dd: pg.get_by_text('Trotzdem erstellen').click()
+    print('pdf trotzdem ok', dd.value.suggested_filename)
+    b.close()
+finally: srv.kill()
+print(errs)

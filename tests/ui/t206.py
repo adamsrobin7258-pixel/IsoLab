@@ -1,0 +1,27 @@
+import subprocess,time
+import os; HERE=os.path.dirname(os.path.abspath(__file__)); OUT=os.path.join(HERE,'..','.build','ui-out'); DATA=os.path.join(HERE,'data'); os.makedirs(OUT,exist_ok=True)  # Pfade fuer das Projekt (einzige Aenderung am Original)
+from playwright.sync_api import sync_playwright
+srv=subprocess.Popen(['python3','-m','http.server','4173'],cwd=os.path.join(HERE,'..','..','dist'),stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
+try:
+  with sync_playwright() as p:
+    b=p.chromium.launch(args=['--use-gl=swiftshader','--enable-unsafe-swiftshader']);pg=b.new_page(viewport={'width':1300,'height':900})
+    errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
+    pg.goto('http://localhost:4173');pg.wait_for_timeout(1700)
+    pg.locator('.fab').click();pg.wait_for_timeout(300)
+    pg.get_by_text('Bestellung 1').first.click();pg.wait_for_timeout(400)
+    pg.get_by_text('Fertig').click()
+    pg.locator('select').filter(has_text='Start rund').select_option('eckig') if pg.locator('select').filter(has_text='Start rund').count() else pg.locator('select').filter(has_text='Start eckig').select_option('eckig')
+    pg.wait_for_timeout(300)
+    pg.screenshot(path=OUT+'/e0.png')
+    pg.locator('.isotypes button',has_text='Gerade').first.click();pg.wait_for_timeout(300)
+    pg.locator('.isotypes button',has_text='Enddeckel').first.click();pg.wait_for_timeout(300)
+    pg.get_by_text('Ausschnitt eckig').click();pg.wait_for_timeout(300)
+    pg.get_by_role('button',name='↖').click();pg.wait_for_timeout(400)
+    pg.screenshot(path=OUT+'/e1.png')
+    pg.get_by_text('Hier anschließen').click();pg.wait_for_timeout(300)
+    pg.locator('.isotypes button',has_text='Gerade').first.click();pg.wait_for_timeout(500)
+    pg.screenshot(path=OUT+'/e2.png')
+    pg.get_by_text('3D',exact=True).first.click();pg.wait_for_timeout(2500)
+    pg.screenshot(path=OUT+'/e3.png')
+    print(errs);b.close()
+finally: srv.kill()

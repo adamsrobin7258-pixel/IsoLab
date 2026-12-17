@@ -9,7 +9,8 @@
     "build:single": "SINGLE=1 vite build --outDir dist-single",
     "cap:sync": "vite build && npx cap sync android",
     "test": "node tests/run.mjs",
-    "test:baseline": "node tests/run.mjs --baseline"
+    "test:baseline": "node tests/run.mjs --baseline",
+    "test:ui": "vite build && python3 tests/ui/run.py"
   },
   "dependencies": {
     "@capacitor/android": "^7.0.0",

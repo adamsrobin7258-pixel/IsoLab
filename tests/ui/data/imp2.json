@@ -1,0 +1,1 @@
+{"site":{"name":"T"},"isos":[{"id":"72qwfbsu7","name":"A","kind":"eckig","size":{"w":400,"h":300},"sheet":"verzinkt","note":"","parts":[{"id":"p1","type":"straight","from":"start","turn":"+z","len":1000},{"id":"p2","type":"straight","from":"p1:a","turn":"+z"},{"id":"p3","type":"straight","from":"p2:a","turn":"+z","len":1000}]}]}

@@ -1,0 +1,1 @@
+{"site":{"name":"T"},"isos":[{"id":"5gkj44rw7","name":"A","kind":"eckig","size":{"w":400,"h":300},"sheet":"verzinkt","note":"","parts":[{"id":"p1","type":"straight","from":"start","turn":"+z","len":1000},{"id":"p2","type":"hose","from":"p1:a","turn":"+z","len":200,"wa":20,"ha":20,"la":500,"aa":120,"wb":20,"hb":20,"lb":500,"ab":30}]}]}
