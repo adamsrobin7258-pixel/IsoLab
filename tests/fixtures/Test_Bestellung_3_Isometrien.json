@@ -1,0 +1,264 @@
+{
+ "site": {
+  "name": "Test · Bestellung 3",
+  "kanal": {
+   "corners": [
+    {
+     "t": "h-aussen",
+     "ov": 20
+    },
+    {
+     "t": "h-aussen",
+     "ov": 20
+    },
+    {
+     "t": "h-innen",
+     "ov": 20
+    },
+    {
+     "t": "h-innen",
+     "ov": 20
+    }
+   ],
+   "stehfalz": true,
+   "stehH": 20,
+   "diag": false,
+   "wetter": true
+  },
+  "pname": "Test"
+ },
+ "isos": [
+  {
+   "id": "o8bxm1a9n",
+   "name": "A",
+   "kind": "eckig",
+   "size": {
+    "w": 400,
+    "h": 300
+   },
+   "sheet": "verzinkt",
+   "note": "",
+   "parts": [
+    {
+     "id": "49boztd15",
+     "type": "straight",
+     "from": "start",
+     "seam": null,
+     "turn": "+z",
+     "len": 1000,
+     "fin": {
+      "0": {
+       "t": ""
+      },
+      "1": {
+       "t": ""
+      }
+     }
+    },
+    {
+     "id": "xlwxqjeqh",
+     "type": "elbow",
+     "from": "49boztd15:a",
+     "seam": null,
+     "turn": "-y",
+     "angle": 90,
+     "gore": 2,
+     "Ri": 50,
+     "fin": {
+      "0": {
+       "t": ""
+      },
+      "1": {
+       "t": ""
+      }
+     }
+    },
+    {
+     "id": "ujqic1j9l",
+     "type": "straight",
+     "from": "xlwxqjeqh:a",
+     "seam": null,
+     "turn": "+z",
+     "len": 1000,
+     "fin": {
+      "0": {
+       "t": ""
+      },
+      "1": {
+       "t": ""
+      }
+     }
+    },
+    {
+     "id": "8gyeoyqm9",
+     "type": "stutzen",
+     "from": "49boztd15:m8gyeoyqm9",
+     "on": {
+      "id": "49boztd15",
+      "x": 500,
+      "ang": 270,
+      "t": 0
+     },
+     "l": 150,
+     "w": 300,
+     "h": 250,
+     "sf": false
+    },
+    {
+     "id": "alfql60hm",
+     "type": "straight",
+     "from": "8gyeoyqm9:a",
+     "seam": null,
+     "turn": "+z",
+     "len": 1000
+    },
+    {
+     "id": "41qj9flg1",
+     "type": "stutzen",
+     "from": "ujqic1j9l:m41qj9flg1",
+     "on": {
+      "id": "ujqic1j9l",
+      "x": 380,
+      "ang": 0,
+      "t": 0,
+      "bang": 90
+     },
+     "l": 150,
+     "w": 180,
+     "h": 180,
+     "sf": false,
+     "sfa": "a",
+     "sfq": "q",
+     "fin": {
+      "0": {
+       "t": ""
+      },
+      "1": {
+       "t": ""
+      }
+     },
+     "sfp": 380,
+     "sn": true
+    },
+    {
+     "id": "hbn2h6s0h",
+     "type": "straight",
+     "from": "41qj9flg1:a",
+     "seam": null,
+     "turn": "+x",
+     "len": 1000,
+     "fin": {
+      "0": {
+       "t": ""
+      },
+      "1": {
+       "t": ""
+      }
+     }
+    },
+    {
+     "id": "q1g9wdrt6",
+     "type": "stutzen",
+     "from": "alfql60hm:mq1g9wdrt6",
+     "on": {
+      "id": "alfql60hm",
+      "x": 840,
+      "ang": 0,
+      "t": 0,
+      "bang": 45
+     },
+     "l": 200,
+     "w": 150,
+     "h": 150,
+     "sf": false,
+     "sfq": "q",
+     "sfp": 840,
+     "sn": true
+    },
+    {
+     "id": "hkf2526lu",
+     "type": "straight",
+     "from": "q1g9wdrt6:a",
+     "seam": null,
+     "turn": "+z",
+     "len": 1000
+    },
+    {
+     "id": "4zlv0j6e3",
+     "type": "torund",
+     "from": "hkf2526lu:a",
+     "seam": null,
+     "turn": "+z",
+     "len": 150,
+     "D2": 150
+    },
+    {
+     "id": "mcx0kp9gy",
+     "type": "straight",
+     "from": "4zlv0j6e3:a",
+     "seam": null,
+     "turn": "+z",
+     "len": 1000
+    },
+    {
+     "id": "cadpd4buz",
+     "type": "stutzen",
+     "from": "mcx0kp9gy:mcadpd4buz",
+     "on": {
+      "id": "mcx0kp9gy",
+      "x": 500,
+      "ang": 0,
+      "t": 0
+     },
+     "l": 100,
+     "D": 100
+    },
+    {
+     "id": "7r2fc4nxo",
+     "type": "stutzen",
+     "from": "startb",
+     "seam": null,
+     "turn": "+z",
+     "w": 200,
+     "h": 150,
+     "l": 150,
+     "sf": false
+    },
+    {
+     "id": "q0u3twnxo",
+     "type": "tank",
+     "from": "7r2fc4nxo:a",
+     "seam": null,
+     "turn": "+z",
+     "noz": [
+      {
+       "id": 1,
+       "ang": 0,
+       "h": 300,
+       "D": 100,
+       "loc": "mantel",
+       "inc": true
+      }
+     ]
+    },
+    {
+     "id": "gvwxz3r7v",
+     "type": "stutzen",
+     "from": "cadpd4buz:a",
+     "seam": null,
+     "turn": "+z",
+     "D": 100,
+     "l": 150
+    },
+    {
+     "id": "mjbjpbx58",
+     "type": "straight",
+     "from": "alfql60hm:a",
+     "seam": null,
+     "turn": "+z",
+     "len": 1000
+    }
+   ]
+  }
+ ]
+}
