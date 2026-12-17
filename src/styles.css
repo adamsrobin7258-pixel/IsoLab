@@ -242,3 +242,7 @@ button.ico.on { background: #2f6fed; color: #fff; }
 .bkdlg .bkwarn { background: #5a3a14; border: 1px solid #b8762e; border-radius: 8px; padding: 8px 10px; font-size: 13px; }
 .bkdlg .bkbad { color: #ff9a9a; font-size: 13px; }
 .bkdlg .bkbtns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+
+/* D2.4: Rückmeldung zu Eingaben */
+.inote { position: fixed; top: 58px; left: 50%; transform: translateX(-50%); z-index: 99; max-width: min(560px, 94vw); background: #5a4a14; color: #fff; border: 1px solid #e0b84a; border-radius: 10px; padding: 9px 14px; font-size: 14px; box-shadow: 0 6px 24px #000a; }
+input.num.numadj { outline: 2px solid #e0b84a; outline-offset: 1px; }

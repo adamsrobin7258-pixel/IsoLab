@@ -54,7 +54,7 @@ export default function KanalDialog({ kanal, size, onChange, onClose }) {
             </svg>
             <div className="row"><span className="lbl">Ausführung</span>
               <select value={kn.corners[k].t} onChange={(e) => setC(k, { t: e.target.value })}>{Object.entries(CORNER_TYPES).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
-            {kn.corners[k].t !== 'stumpf' && <div className="row"><span className="lbl">Überlappung</span><Num w={64} value={kn.corners[k].ov} onCommit={(v) => setC(k, { ov: Math.max(1, v) })} /> mm</div>}
+            {kn.corners[k].t !== 'stumpf' && <div className="row"><span className="lbl">Überlappung</span><Num w={64} label="Überlappung" unit="mm" value={kn.corners[k].ov} onCommit={(v) => setC(k, { ov: Math.max(1, v) })} /> mm</div>}
             <div className="row"><button onClick={() => onChange({ ...kn, corners: kn.corners.map(() => ({ ...kn.corners[k] })) })}>Auf alle 4 Ecken übertragen</button></div>
             <div className="row" style={{ marginTop: 8 }}><label><input type="checkbox" checked={!!kn.stehfalz} onChange={(e) => onChange({ ...kn, stehfalz: e.target.checked })} /> Stehfalz</label></div>
             <div className="row"><label><input type="checkbox" checked={!!kn.diag} onChange={(e) => onChange({ ...kn, diag: e.target.checked })} /> Diagonalen</label></div>

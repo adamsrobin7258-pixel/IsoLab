@@ -132,7 +132,7 @@ const N = ({ label, v, set, unit = 'mm', extra }) => {
     <Field label={label}>
       <span className="stepper">
         <button type="button" tabIndex={-1} onClick={() => set(Math.round((cur - st) * 100) / 100)} aria-label="weniger">−</button>
-        <Num w={70} value={cur} onCommit={set} />
+        <Num w={70} value={cur} onCommit={set} label={label} unit={unit} />
         <button type="button" tabIndex={-1} onClick={() => set(Math.round((cur + st) * 100) / 100)} aria-label="mehr">+</button>
       </span>
       <span>{unit}</span>{extra}
@@ -179,7 +179,7 @@ function CutEditor({ iso, pt }) {
       </div>
       {cuts.map((c) => (
         <div className="row" key={c.id}>
-          {c.k === 'q' ? <><span className="lbl">Quer bei</span><Num w={70} value={c.pos} onCommit={(v) => S().patchCut(pt.id, c.id, { pos: Math.min(pt.len, Math.max(0, v)) })} /><span>mm</span></>
+          {c.k === 'q' ? <><span className="lbl">Quer bei</span><Num w={70} label="Quer bei" unit="mm" value={c.pos} onCommit={(v) => S().patchCut(pt.id, c.id, { pos: Math.min(pt.len, Math.max(0, v)) })} /><span>mm</span></>
             : <><span className="lbl">Längs</span><select value={c.ang} onChange={(e) => S().patchCut(pt.id, c.id, { ang: +e.target.value })}>{Array.from({ length: 24 }, (_, i) => <option key={i} value={i * 15}>{seamText(iso, i * 15)}{i % 2 ? ' (halb)' : ''}</option>)}</select></>}
           <button className="danger ico" onClick={() => S().delCut(pt.id, c.id)}>✕</button>
         </div>
@@ -432,9 +432,9 @@ function PartEditor({ iso, entry, lay, onEnd }) {
         const ks = kantungSides(pt), labs = kantungLabels(entry.pin);
         const setSide = (k, patch) => up({ sd: [0, 1, 2, 3].map((i) => ({ ...ks[i], ...(i === k ? patch : {}) })) });
         const row = (v, set, key) => <>
-          <Field label="Breite der Kantung"><Num w={70} value={v.b} onCommit={(x) => set({ b: Math.max(0, x) })} /><span>mm</span></Field>
+          <Field label="Breite der Kantung"><Num w={70} label="Breite der Kantung" unit="mm" value={v.b} onCommit={(x) => set({ b: Math.max(0, x) })} /><span>mm</span></Field>
           <Field label="Richtung"><select value={v.dir} onChange={(e) => set({ dir: e.target.value })}><option value="out">nach außen</option><option value="in">nach innen</option></select></Field>
-          <Field label="Winkel zum Bauteil"><Num w={70} value={v.ang} onCommit={(x) => set({ ang: Math.min(175, Math.max(5, x)) })} /><span>°</span></Field>
+          <Field label="Winkel zum Bauteil"><Num w={70} label="Winkel zum Bauteil" unit="°" value={v.ang} onCommit={(x) => set({ ang: Math.min(175, Math.max(5, x)) })} /><span>°</span></Field>
         </>;
         return <Sect title="Kantung">
           {!pt.sides && row(ks[0], (patch) => up(patch), 'all')}
@@ -778,8 +778,8 @@ export default function IsoMode({ onExit, crumb, askKanal, onKanalDone }) {
   const applyImport = (res) => { S().mut(() => ({ site: res.site || { name: '' }, isos: res.isos, cur: res.isos[0].id, sel: null, selPort: 'start' })); flash('Isometrien geladen'); };
   const doImport = () => { const { res } = impAsk; setImpAsk(null); applyImport(res); };
   const sizeEd = rund
-    ? <><span className="lbl">Blech-Ø</span><Num w={70} value={iso.size.D} onCommit={(v) => S().patchIso({ size: { D: Math.max(10, v) } })} /></>
-    : <><span className="lbl">Blech B×H</span><Num w={64} value={iso.size.w} onCommit={(v) => S().patchIso({ size: { ...iso.size, w: Math.max(10, v) } })} /><span>×</span><Num w={64} value={iso.size.h} onCommit={(v) => S().patchIso({ size: { ...iso.size, h: Math.max(10, v) } })} /></>;
+    ? <><span className="lbl">Blech-Ø</span><Num w={70} label="Blech-Ø" unit="mm" value={iso.size.D} onCommit={(v) => S().patchIso({ size: { D: Math.max(10, v) } })} /></>
+    : <><span className="lbl">Blech B×H</span><Num w={64} label="Blech Breite" unit="mm" value={iso.size.w} onCommit={(v) => S().patchIso({ size: { ...iso.size, w: Math.max(10, v) } })} /><span>×</span><Num w={64} label="Blech Höhe" unit="mm" value={iso.size.h} onCommit={(v) => S().patchIso({ size: { ...iso.size, h: Math.max(10, v) } })} /></>;
   return (
     <div className={`iso bg-${bg}`}>
       <header className="top">

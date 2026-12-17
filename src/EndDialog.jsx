@@ -21,7 +21,7 @@ export default function EndDialog({ iso, lay, portKey, actions, onClose }) {
   const set = (p, patch) => actions.setChild(p.id, rectOf(p), patch);
   const fld = (p, key, label) => {
     const r = rectOf(p);
-    return <label className="endf"><span>{label}</span><Num w={64} value={Math.round(r[key] * 100) / 100} onCommit={(v) => set(p, { [key]: v })} /></label>;
+    return <label className="endf"><span>{label}</span><Num w={64} label={label} unit="mm" value={Math.round(r[key] * 100) / 100} onCommit={(v) => set(p, { [key]: v })} /></label>;
   };
   return (
     <div className="modal" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>

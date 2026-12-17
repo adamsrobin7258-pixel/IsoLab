@@ -7,6 +7,7 @@ import { isoPDF, PDF_WARN, PDF_INCOMPLETE, buildScene, primsToSVG } from './isoD
 import { saveFile, safeName } from './io';
 import { loadAll as loadStored, readCurrent, persist, replaceAll, backupBeforeDelete, buildBackupFile, buildProjectFile, parseFile, markExported, countsOf, STATUS } from './storage';
 import { SaveBanner, BackupDialog, RestoreDialog } from './Backup';
+import { NoticeHost } from './Notice';
 
 // Daten: siehe src/storage.js (Schema 1): { schema, projects: [ { id, name, ort, kanal, upd, orders: [ { id, name, nr, date, lieferant, status, upd, isos, cur } ] } ] }
 export { STATUS };
@@ -269,7 +270,7 @@ export default function App() {
     setNav({ v: 'editor', pid, oid });
   };
   const back = () => { setSaveHook(null); setNav((n) => ({ ...n, v: 'orders', oid: null })); };
-  const B = <SaveBanner exportAll={async () => { try { await saveFile(`IsoLab_Sicherung_${new Date().toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '_')}.json`, buildBackupFile(P().projects), 'application/json'); markExported(); } catch { /* Meldung folgt über Banner */ } }} />;
+  const B = <><NoticeHost /><SaveBanner exportAll={async () => { try { await saveFile(`IsoLab_Sicherung_${new Date().toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '_')}.json`, buildBackupFile(P().projects), 'application/json'); markExported(); } catch { /* Meldung folgt über Banner */ } }} /></>;
   if (nav.v === 'editor') {
     const p = P().projects.find((x) => x.id === nav.pid), o = p?.orders.find((x) => x.id === nav.oid);
     return <>{Splash}{B}<IsoMode key={nav.oid} onExit={back} crumb={`${p?.name || ''} › ${o?.name || ''}`} askKanal={p?.kanalSet === false} onKanalDone={() => p?.kanalSet === false && P().mutP(nav.pid, (pp) => ({ ...pp, kanalSet: true }))} /></>;
