@@ -229,3 +229,16 @@ button.ico.on { background: #2f6fed; color: #fff; }
 .chkfixbtn, .chkfix button { font-size: 12px; margin: 3px 6px 0 0; padding: 3px 8px; }
 .chkok { font-weight: 700; }
 .chkmiss { background: #fde8e6; border: 1px solid #d4261f; color: #8c1510; border-radius: 6px; padding: 6px 8px; font-size: 13px; }
+
+/* D2: Speicher-/Sicherungsmeldungen */
+.savebanner { position: fixed; left: 8px; right: 8px; bottom: 8px; z-index: 95; display: flex; flex-direction: column; gap: 6px; max-width: 640px; margin: 0 auto; }
+.savebanner .sb { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 10px 12px; border-radius: 10px; font-size: 14px; background: #1e3a5f; color: #fff; border: 1px solid #4a7bb5; }
+.savebanner .sb.warn { background: #5a4a14; border-color: #b8962e; }
+.savebanner .sb.err { background: #7a1f1f; border-color: #e06a6a; }
+.savebanner .sbbtn { display: flex; gap: 6px; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; }
+.savepill { position: fixed; left: 50%; top: 2px; transform: translateX(-50%); z-index: 95; background: #7a1f1f; color: #fff; border: 1px solid #e06a6a; border-radius: 12px; padding: 1px 10px; font-size: 12px; line-height: 18px; min-height: 0; }
+.bkdlg { display: flex; flex-direction: column; gap: 10px; }
+.bkdlg .btnlike { text-align: center; } .bkdlg .small { font-size: 12px; }
+.bkdlg .bkwarn { background: #5a3a14; border: 1px solid #b8762e; border-radius: 8px; padding: 8px 10px; font-size: 13px; }
+.bkdlg .bkbad { color: #ff9a9a; font-size: 13px; }
+.bkdlg .bkbtns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }

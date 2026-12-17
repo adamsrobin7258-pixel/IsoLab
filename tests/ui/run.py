@@ -4,7 +4,7 @@
 Aufruf:  npm run test:ui      (baut zuerst die App: vite build)
 Voraussetzung (einmalig):  pip install -r tests/ui/requirements.txt && playwright install chromium
 
-Die Skripte t158/t201/t206/t302 sind die urspruenglichen Pruefskripte (nur Pfade angepasst). Sie starten selbst einen
+Die Skripte t158/t201/t206/t302 sind die urspruenglichen Pruefskripte (nur Pfade angepasst; t302 klickt seit D2.2 die Rueckfrage "Ersetzen" beim Import weg). d2_*.py sind neu (Phase D2). Sie starten selbst einen
 lokalen Server auf Port 4173 und melden Seitenfehler. Hier wird jedes nacheinander ausgefuehrt und die Ausgabe bewertet.
 Screenshots/PDFs landen in tests/.build/ui-out/.
 """
@@ -18,6 +18,7 @@ CASES = {
     't158.py': dict(must=[], forbid=[]),   # Schraegstutzen aufziehen, Neigung 45, PDF mit Einzelblaettern, 3D
     't201.py': dict(must=['dialog 1', 'closed 0', 'pdf trotzdem ok'], forbid=[]),   # Projekt mit Fehlern: Pruefliste, Dialog, "Trotzdem erstellen"
     't206.py': dict(must=[], forbid=[]),   # Enddeckel mit Ausschnitt, Teil am Ausschnitt anschliessen, 3D
+    'd2_speicher.py': dict(must=['Prüfungen bestanden'], forbid=['FAIL ']),   # Phase D2.1-D2.3: Migration, Speicher voll, Sicherungsdatei, Wiederherstellung
     't302.py': dict(must=['_UNVOLLSTAENDIG'], forbid=['False', 'KEIN TOAST']),   # Phase C: Vorschlag/Vorschau/Uebernehmen, Dialog bei Warnungen, unvollstaendiges PDF
 }
 

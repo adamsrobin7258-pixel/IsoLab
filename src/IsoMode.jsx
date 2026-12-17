@@ -2,6 +2,8 @@ import { useMemo, useRef, useState, useEffect } from 'react';
 import { create } from 'zustand';
 import { Num } from './Num';
 import { saveFile, safeName } from './io';
+import { persistLegacyIso, buildIsosFile, parseFile, markExported } from './storage';
+import Confirm from './Confirm';
 import { kantungSides, kantungLabels, vmul, vadd, vcross, upAng, dirLabel, setKanalCtx, mountPart, mountDims, snapMount, mountSurface, hostLen, MOUNT_HOSTS, isKappe, bauartOf, BAUART, KMAT, KOPF, tankDims, defaultHead, matCodeOf, childRect, freeRects, handlesOf, newIso, defaultPart, layoutIso, removePart, removePortChildren, tankOutline, TYPES, typesOf, KIND_LABEL, kanalOf, turnOptions, AXIS_LABEL, seamText, partDims, uid, capHoles, FIN_LABEL, FIN_X, offShow, offSet, offRef, checkIso, checkAll, partName, REV_OV } from './isoModel';
 import { buildScene, primsToSVG, isoPDF, PDF_WARN, PDF_INCOMPLETE, isoRows, projDir, cutFromClick, projectPt, facingPt } from './isoDraw';
 import Iso3D, { pick3D } from './Iso3D';
@@ -26,7 +28,7 @@ const BLECH = ['verzinkt', 'Alu', 'VA-Blech'];
 
 const useIso = create((set, get) => ({
   ...init(), sel: null, selPort: 'start', rot: 0, past: [], toast: '', view3d: false, mount: null, showDim: (() => { try { return localStorage.getItem('isolab.showdim') !== '0'; } catch { return true; } })(), showNo: (() => { try { return localStorage.getItem('isolab.showno') !== '0'; } catch { return true; } })(), cutMode: null,
-  _save: () => { const { site, isos, cur } = get(); if (saveHook) saveHook({ site, isos, cur }); else { try { localStorage.setItem(KEY, JSON.stringify({ site, isos, cur })); } catch { /* voll */ } } },
+  _save: () => { const { site, isos, cur } = get(); if (saveHook) saveHook({ site, isos, cur }); else persistLegacyIso({ site, isos, cur }); },
   mut: (fn) => {
     const s = get();
     const snap = { site: s.site, isos: s.isos, cur: s.cur };
@@ -758,12 +760,23 @@ export default function IsoMode({ onExit, crumb, askKanal, onKanalDone }) {
     if (groups.some((g) => g.list.length)) setChk({ groups, all });
     else pdfGo(all);
   };
-  const json = async () => { await saveFile(`${safeName(site.name || 'Baustelle')}_Isometrien.json`, JSON.stringify({ site, isos }, null, 1), 'application/json'); };
+  const json = async () => { try { await saveFile(`${safeName(site.name || 'Baustelle')}_Isometrien.json`, buildIsosFile(site, isos), 'application/json'); markExported(); } catch (e) { flash('Sichern fehlgeschlagen: ' + (e && e.message ? e.message : e)); } };
+  const [impAsk, setImpAsk] = useState(null);
+  // Datei lesen → prüfen → erst nach Bestätigung die Isometrien dieser Bestellung ersetzen (Rückgängig bleibt möglich)
   const importJson = (f) => {
     const r = new FileReader();
-    r.onload = () => { try { const d = JSON.parse(r.result); if (!Array.isArray(d.isos) || !d.isos.length) throw 0; S().mut(() => ({ site: d.site || { name: '' }, isos: d.isos, cur: d.isos[0].id, sel: null, selPort: 'start' })); flash('Isometrien geladen'); } catch { flash('Datei nicht lesbar'); } };
+    r.onerror = () => flash('Die Datei konnte nicht gelesen werden.');
+    r.onload = () => {
+      const res = parseFile(String(r.result));
+      if (!res.ok) flash('Nicht geladen: ' + res.msg);
+      else if (res.kind !== 'isos') flash('Diese Datei enthält Projekte, keine Isometrien. Bitte auf der Projektseite über „Import“ laden.');
+      else if (!S().isos.some((q) => q.parts.length)) applyImport(res); // nichts Vorhandenes, das überschrieben würde
+      else setImpAsk({ res, name: f.name });
+    };
     r.readAsText(f);
   };
+  const applyImport = (res) => { S().mut(() => ({ site: res.site || { name: '' }, isos: res.isos, cur: res.isos[0].id, sel: null, selPort: 'start' })); flash('Isometrien geladen'); };
+  const doImport = () => { const { res } = impAsk; setImpAsk(null); applyImport(res); };
   const sizeEd = rund
     ? <><span className="lbl">Blech-Ø</span><Num w={70} value={iso.size.D} onCommit={(v) => S().patchIso({ size: { D: Math.max(10, v) } })} /></>
     : <><span className="lbl">Blech B×H</span><Num w={64} value={iso.size.w} onCommit={(v) => S().patchIso({ size: { ...iso.size, w: Math.max(10, v) } })} /><span>×</span><Num w={64} value={iso.size.h} onCommit={(v) => S().patchIso({ size: { ...iso.size, h: Math.max(10, v) } })} /></>;
@@ -782,7 +795,7 @@ export default function IsoMode({ onExit, crumb, askKanal, onKanalDone }) {
         <button onClick={() => pdf(false)}>PDF {iso.name}</button>
         {isos.length > 1 && <button onClick={() => pdf(true)}>PDF alle</button>}
         <button className="ico" onClick={json} title="Isometrien als Datei sichern">⭳</button>
-        <label className="btnlike" title="Isometrien aus Datei laden">⭱<input type="file" accept=".json,application/json" hidden onChange={(e) => e.target.files[0] && importJson(e.target.files[0])} /></label>
+        <label className="btnlike" title="Isometrien aus Datei laden">⭱<input type="file" accept=".json,application/json" hidden onChange={(e) => { const f = e.target.files[0]; e.target.value = ''; f && importJson(f); }} /></label>
       </header>
       <div className="isotabs">
         {isos.map((i) => <button key={i.id} className={i.id === iso.id ? 'on' : ''} onClick={() => S().setCur(i.id)}>{i.name}</button>)}
@@ -818,6 +831,12 @@ export default function IsoMode({ onExit, crumb, askKanal, onKanalDone }) {
           {Object.entries(typesOf(port?.size?.D != null)).filter(([k]) => k !== 'tee').map(([k, l]) => <button key={k} className="pbtn" disabled={!port && k !== 'stutzen' && k !== 'rev'} style={{ touchAction: 'none' }} onPointerDown={(e) => startDrag(e, k)}><TypeIcon k={k} /><span>{l}</span></button>)}
         </div>
       </div>
+      {impAsk && (
+        <Confirm title="Isometrien ersetzen?" yes="Ersetzen" danger onYes={doImport} onNo={() => setImpAsk(null)}>
+          <p>Datei <b>{impAsk.name}</b> enthält {impAsk.res.isos.length} Isometrie{impAsk.res.isos.length === 1 ? '' : 'n'} mit {impAsk.res.info.counts.parts} Teilen{impAsk.res.info.legacy ? ' (ältere Datei ohne Prüfsumme)' : ' (Prüfsumme in Ordnung)'}.</p>
+          <p>Die jetzigen {isos.length} Isometrie{isos.length === 1 ? '' : 'n'} dieser Bestellung ({isos.reduce((n, q) => n + q.parts.length, 0)} Teile) werden ersetzt. Mit „Rückgängig“ lässt sich das zurücknehmen.</p>
+        </Confirm>
+      )}
       {endKey && <EndDialog iso={iso} lay={lay} portKey={endKey} onClose={() => setEndKey(null)} actions={{ setChild: (id, cur, patch) => S().setChild(id, cur, patch), add: (k2, t, r) => S().addChild(k2, t, r), del: (id) => S().delPart(id), close: (k2) => S().closeFace(k2) }} />}
       {bdlg && <BestellDialog bd={site.bd} pname={site.pname} onChange={(b) => S().setBd(b)} onClose={() => setBdlg(false)} />}
       {kdlg && <KanalDialog kanal={kanal} size={lay.entries.find((e) => !e.round)?.pin.size || iso.size} onChange={(k) => S().setKanal(k)} onClose={() => { setKdlg(false); onKanalDone && onKanalDone(); }} />}

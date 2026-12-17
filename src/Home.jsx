@@ -5,36 +5,24 @@ import { newIso, uid, layoutIso, isoArea, checkAll } from './isoModel';
 import { CheckDialog } from './Checks';
 import { isoPDF, PDF_WARN, PDF_INCOMPLETE, buildScene, primsToSVG } from './isoDraw';
 import { saveFile, safeName } from './io';
+import { loadAll as loadStored, readCurrent, persist, replaceAll, backupBeforeDelete, buildBackupFile, buildProjectFile, parseFile, markExported, countsOf, STATUS } from './storage';
+import { SaveBanner, BackupDialog, RestoreDialog } from './Backup';
 
-// Daten: { projects: [ { id, name, ort, kanal, upd, orders: [ { id, name, nr, date, lieferant, status, upd, isos, cur } ] } ] }
-const KEY = 'isolab.proj.v1', OLD = 'isolab.iso.v1';
-export const STATUS = ['offen', 'bestellt', 'geliefert'];
+// Daten: siehe src/storage.js (Schema 1): { schema, projects: [ { id, name, ort, kanal, upd, orders: [ { id, name, nr, date, lieferant, status, upd, isos, cur } ] } ] }
+export { STATUS };
 const today = () => new Date().toISOString().slice(0, 10);
 const newOrder = (name) => ({ id: uid(), name, nr: '', date: today(), lieferant: '', status: 'offen', upd: Date.now(), isos: [newIso('A', 'eckig')], cur: null });
 const newProject = (name) => { const o = newOrder('Bestellung 1'); o.cur = o.isos[0].id; return { id: uid(), name, ort: '', kanal: undefined, kanalSet: false, upd: Date.now(), orders: [o] }; };
-
-function loadAll() {
-  try { const d = JSON.parse(localStorage.getItem(KEY)); if (d?.projects) { d.projects.forEach((p) => p.orders?.forEach((o) => { if (o.status === 'gesendet') o.status = 'bestellt'; })); return d; } } catch { /* leer */ }
-  // Altbestand übernehmen
-  try {
-    const o = JSON.parse(localStorage.getItem(OLD));
-    if (o?.isos?.length) {
-      const p = newProject(o.site?.name || 'Altbestand');
-      p.kanal = o.site?.kanal;
-      p.orders[0].isos = o.isos; p.orders[0].cur = o.cur || o.isos[0].id;
-      return { projects: [p] };
-    }
-  } catch { /* leer */ }
-  return { projects: [] };
-}
+// Altbestand (Schlüssel isolab.iso.v1) als ein Projekt übernehmen
+const legacyProject = (o) => { const p = newProject(o.site?.name || 'Altbestand'); p.kanal = o.site?.kanal; p.orders[0].isos = o.isos; p.orders[0].cur = o.cur || o.isos[0].id; return p; };
 
 const useProj = create((set, get) => ({
-  ...loadAll(),
-  _save: () => { try { localStorage.setItem(KEY, JSON.stringify({ projects: get().projects })); } catch { /* voll */ } },
+  projects: loadStored(legacyProject),
+  _save: () => persist(get().projects),
   mutP: (pid, fn) => { set((s) => ({ projects: s.projects.map((p) => (p.id === pid ? { ...fn(p), upd: Date.now() } : p)) })); get()._save(); },
   mutO: (pid, oid, fn) => get().mutP(pid, (p) => ({ ...p, orders: p.orders.map((o) => (o.id === oid ? { ...fn(o), upd: Date.now() } : o)) })),
   addProject: (name) => { const p = newProject(name); set((s) => ({ projects: [p, ...s.projects] })); get()._save(); return p; },
-  delProject: (pid) => { set((s) => ({ projects: s.projects.filter((p) => p.id !== pid) })); get()._save(); },
+  delProject: (pid) => { backupBeforeDelete(); set((s) => ({ projects: s.projects.filter((p) => p.id !== pid) })); get()._save(); },
   dupProject: (pid) => { const p = get().projects.find((x) => x.id === pid); if (!p) return; const c = JSON.parse(JSON.stringify(p)); c.id = uid(); c.name += ' (Kopie)'; c.upd = Date.now(); c.orders.forEach((o) => { o.id = uid(); }); set((s) => ({ projects: [c, ...s.projects] })); get()._save(); },
   addOrder: (pid, copyOf) => get().mutP(pid, (p) => {
     const src = copyOf && p.orders.find((o) => o.id === copyOf);
@@ -42,8 +30,18 @@ const useProj = create((set, get) => ({
     if (!o.cur) o.cur = o.isos[0].id;
     return { ...p, orders: [o, ...p.orders] };
   }),
-  delOrder: (pid, oid) => get().mutP(pid, (p) => ({ ...p, orders: p.orders.filter((o) => o.id !== oid) })),
-  importProject: (d) => { const p = d.project || d; if (!Array.isArray(p.orders)) throw new Error('x'); p.id = uid(); p.upd = Date.now(); p.orders.forEach((o) => { o.id = uid(); if (o.status === 'gesendet') o.status = 'bestellt'; }); set((s) => ({ projects: [p, ...s.projects] })); get()._save(); },
+  delOrder: (pid, oid) => { backupBeforeDelete(); return get().mutP(pid, (p) => ({ ...p, orders: p.orders.filter((o) => o.id !== oid) })); },
+  // d: bereits von parseFile geprüftes Projekt (frische Kopie). Fügt hinzu, überschreibt nichts.
+  importProject: (d) => { d.id = uid(); d.upd = Date.now(); d.orders.forEach((o) => { o.id = uid(); }); set((s) => ({ projects: [d, ...s.projects] })); get()._save(); },
+  // Wiederherstellung: erst in den Speicher schreiben (mit Sicherheitskopie), nur bei Erfolg den Zustand übernehmen.
+  restoreAll: (list, mode) => {
+    const fresh = list.map((p) => ({ ...JSON.parse(JSON.stringify(p)) }));
+    if (mode === 'add') { fresh.forEach((p) => { p.id = uid(); p.orders.forEach((o) => { o.id = uid(); }); }); }
+    const next = mode === 'add' ? [...fresh, ...get().projects] : fresh;
+    const r = replaceAll(next);
+    if (r.ok) set({ projects: readCurrent(legacyProject) }); // Zustand aus dem tatsächlich Gespeicherten neu laden
+    return r;
+  },
 }));
 
 const cnt = (o) => ({ isos: o.isos.length, parts: o.isos.reduce((s, i) => s + i.parts.length, 0) });
@@ -114,16 +112,32 @@ function Projects({ onOpen }) {
   const [menu, setMenu] = useState(null);
   const [ask, delClick] = useDelAsk();
   const [msg, setMsg] = useState('');
+  const [dlg, setDlg] = useState(null); // 'backup' | { restore: parsed, from: 'datei' | 'kopie' }
+  const flash = (t, ms = 2500) => { setMsg(t); clearTimeout(window.__isoMsgT); window.__isoMsgT = setTimeout(() => setMsg(''), ms); };
   const list = useMemo(() => projects
     .filter((p) => !q || `${p.name} ${p.ort}`.toLowerCase().includes(q.toLowerCase()))
     .filter((p) => (flt === 'archiv' ? !!p.done : !p.done && (flt === 'alle' || p.orders.some((o) => o.status === flt))))
     .sort((a, b) => (sort === 'name' ? (a.name || '').localeCompare(b.name || '') : b.upd - a.upd)), [projects, q, flt, sort]);
-  const exportP = (p) => saveFile(`${safeName(p.name)}_Projekt.json`, JSON.stringify({ project: p }, null, 1), 'application/json');
-  const importP = (f) => { const r = new FileReader(); r.onload = () => { try { P().importProject(JSON.parse(r.result)); setMsg('Projekt geladen'); } catch { setMsg('Datei nicht lesbar'); } setTimeout(() => setMsg(''), 2500); }; r.readAsText(f); };
+  const exportP = async (p) => { try { await saveFile(`${safeName(p.name)}_Projekt.json`, buildProjectFile(p), 'application/json'); markExported(); } catch (e) { flash('Sichern fehlgeschlagen: ' + (e && e.message ? e.message : e), 8000); } };
+  // Datei lesen → prüfen → je nach Art: Projekt hinzufügen (überschreibt nichts) oder Sicherung zur Bestätigung vorlegen
+  const importP = (f) => {
+    const r = new FileReader();
+    r.onerror = () => flash('Die Datei konnte nicht gelesen werden.', 6000);
+    r.onload = () => {
+      const res = parseFile(String(r.result));
+      if (!res.ok) { flash('Nicht geladen: ' + res.msg, 8000); return; }
+      if (res.kind === 'projekt') { P().importProject(res.projects[0]); flash('Projekt geladen'); } else if (res.kind === 'sicherung') setDlg({ restore: res, from: 'datei', name: f.name });
+      else flash('Diese Datei enthält Isometrien einer Bestellung, keine Projekte. Bitte in der Bestellung über „Import“ laden.', 8000);
+    };
+    r.readAsText(f);
+  };
+  const saveAll = async () => { try { await saveFile(`IsoLab_Sicherung_${new Date().toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '_')}.json`, buildBackupFile(P().projects), 'application/json'); markExported(); flash('Sicherungsdatei erstellt'); } catch (e) { flash('Sichern fehlgeschlagen: ' + (e && e.message ? e.message : e), 8000); } };
+  const doRestore = (mode) => { const d = dlg; setDlg(null); const r = P().restoreAll(d.restore.projects, mode); flash(r.ok ? (mode === 'add' ? 'Sicherung hinzugefügt' : 'Sicherung wiederhergestellt') : r.text, r.ok ? 3500 : 12000); };
   return (
     <div className="home">
       <header className="top"><span className="title titlebox"><Logo size={26} />IsoLab</span><span className="spacer" />
-        <label className="btnlike" title="Projekt aus Datei laden">⭱ Import<input type="file" accept=".json,application/json" hidden onChange={(e) => e.target.files[0] && importP(e.target.files[0])} /></label>
+        <button onClick={() => setDlg('backup')} title="Alle Projekte sichern oder wiederherstellen">🛟 Sicherung</button>
+        <label className="btnlike" title="Projekt oder Sicherung aus Datei laden">⭱ Import<input type="file" accept=".json,application/json" hidden onChange={(e) => { const f = e.target.files[0]; e.target.value = ''; f && importP(f); }} /></label>
       </header>
       <div className="homebody">
         <div className="filters">
@@ -159,6 +173,8 @@ function Projects({ onOpen }) {
         </div>
       </div>
       <button className="fab" onClick={() => { const p = P().addProject('Neues Projekt'); onOpen(p.id); }}>＋ Neues Projekt</button>
+      {dlg === 'backup' && <BackupDialog projects={projects} onClose={() => setDlg(null)} onSaveAll={saveAll} onFile={(f) => { setDlg(null); importP(f); }} onCopy={(copy) => setDlg({ restore: { projects: copy.projects, info: { counts: copy.counts, created: new Date(copy.ts).toISOString() } }, from: 'kopie', reason: copy.reason })} flash={flash} />}
+      {dlg && dlg.restore && <RestoreDialog res={dlg.restore} from={dlg.from} name={dlg.name} reason={dlg.reason} current={countsOf(projects)} onCancel={() => setDlg(null)} onDo={doRestore} />}
       {msg && <div className="toast">{msg}</div>}
     </div>
   );
@@ -253,10 +269,11 @@ export default function App() {
     setNav({ v: 'editor', pid, oid });
   };
   const back = () => { setSaveHook(null); setNav((n) => ({ ...n, v: 'orders', oid: null })); };
+  const B = <SaveBanner exportAll={async () => { try { await saveFile(`IsoLab_Sicherung_${new Date().toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '_')}.json`, buildBackupFile(P().projects), 'application/json'); markExported(); } catch { /* Meldung folgt über Banner */ } }} />;
   if (nav.v === 'editor') {
     const p = P().projects.find((x) => x.id === nav.pid), o = p?.orders.find((x) => x.id === nav.oid);
-    return <>{Splash}<IsoMode key={nav.oid} onExit={back} crumb={`${p?.name || ''} › ${o?.name || ''}`} askKanal={p?.kanalSet === false} onKanalDone={() => p?.kanalSet === false && P().mutP(nav.pid, (pp) => ({ ...pp, kanalSet: true }))} /></>;
+    return <>{Splash}{B}<IsoMode key={nav.oid} onExit={back} crumb={`${p?.name || ''} › ${o?.name || ''}`} askKanal={p?.kanalSet === false} onKanalDone={() => p?.kanalSet === false && P().mutP(nav.pid, (pp) => ({ ...pp, kanalSet: true }))} /></>;
   }
-  if (nav.v === 'orders') return <>{Splash}<Orders pid={nav.pid} onBack={() => setNav({ v: 'projects', pid: null, oid: null })} onOpen={(oid) => openOrder(nav.pid, oid)} /></>;
-  return <>{Splash}<Projects onOpen={(pid) => setNav({ v: 'orders', pid, oid: null })} /></>;
+  if (nav.v === 'orders') return <>{Splash}{B}<Orders pid={nav.pid} onBack={() => setNav({ v: 'projects', pid: null, oid: null })} onOpen={(oid) => openOrder(nav.pid, oid)} /></>;
+  return <>{Splash}{B}<Projects onOpen={(pid) => setNav({ v: 'orders', pid, oid: null })} /></>;
 }

@@ -38,6 +38,7 @@ try:
     res.append(('Dateiname vollständig',names[:], pg.locator('.toast').inner_text() if pg.locator('.toast').count() else 'kein toast'))
     pg.wait_for_timeout(800)
     pg.locator('input[type=file]').first.set_input_files(DATA+'/imp2.json');pg.wait_for_timeout(800)
+    pg.get_by_role('button',name='Ersetzen').click();pg.wait_for_timeout(500)  # D2.2: Import ueberschreibt vorhandene Isometrien -> Rueckfrage (einzige inhaltliche Anpassung am Original)
     res.append(('Fehler Länge', 'FEHLER' in pg.inner_text('.ischeck') and 'fehlt im Plan' in pg.inner_text('.ischeck')))
     pg.get_by_text('PDF A').click();pg.wait_for_timeout(500)
     d=pg.locator('.chkdlg'); res.append(('Dialog unvollständig',d.count()==1 and 'UNVOLLST' in d.inner_text().upper() and d.get_by_role('button',name='Trotzdem erstellen (unvollständig)').count()==1))
